@@ -77,3 +77,140 @@ These fields are used for explainability and audit, not aggregation logic.
 - Raw billing data is not fully loaded into the graph; only semantic metadata is stored.
 - Vendor-specific columns are not used to drive cost aggregation.
 - The system avoids vendor-to-vendor direct cost comparison without semantic normalization.
+
+## Ontology Classes
+
+### CostRecord
+Represents an atomic financial event.
+Properties:
+- costRecordId (unique)
+- effectiveCost
+- billedCost
+- listCost
+- contractedCost
+- currency
+- consumedQuantity
+- consumedUnit
+
+### Resource
+Represents a technical entity that incurs cost.
+Properties:
+- resourceId
+- resourceName
+- resourceType
+
+### Service
+Represents a vendor service.
+Properties:
+- serviceName
+- serviceCategory
+
+### Account
+Represents billing and sub-accounts.
+Properties:
+- billingAccountId
+- billingAccountName
+- subAccountId
+- subAccountName
+
+### TimeFrame
+Represents billing and charge periods.
+Properties:
+- chargePeriodStart
+- chargePeriodEnd
+- billingPeriodStart
+- billingPeriodEnd
+
+### Charge
+Represents the nature of a cost.
+Properties:
+- chargeCategory
+- chargeFrequency
+- chargeClass
+- chargeDescription
+
+### Location
+Represents geographical deployment.
+Properties:
+- regionId
+- regionName
+
+### CostAllocation
+Represents cost distribution logic.
+Properties:
+- allocationRuleName
+- allocationMethod
+- allocationTargetType
+- allocationBasis
+- isSharedCost
+
+Derived Properties:
+- allocatedCost
+- sourceCostPool
+
+### VendorSpecificAttributes
+Abstract parent class.
+
+Subclasses:
+- AWSVendorAttributes
+- AzureVendorAttributes
+
+### PricingModel
+Normalizes pricing semantics across vendors.
+Examples:
+- OnDemand
+- ReservedInstance
+- SavingsPlan
+- AzureReservation
+- Spot
+
+### Commitment
+Represents contractual cost commitments.
+Properties:
+- commitmentType
+- commitmentStart
+- commitmentEnd
+- commitmentQuantity
+
+### CostIntent
+Derived semantic classification.
+Values:
+- Usage
+- CommitmentPurchase
+- CommitmentCoveredUsage
+- Adjustment
+- Tax
+
+## Ontology Relationships
+
+- (CostRecord)-[:INCURRED_BY]->(Resource)
+- (Resource)-[:USES_SERVICE]->(Service)
+- (Resource)-[:DEPLOYED_IN]->(Location)
+
+- (CostRecord)-[:BELONGS_TO_ACCOUNT]->(Account)
+- (CostRecord)-[:IN_TIMEFRAME]->(TimeFrame)
+- (CostRecord)-[:HAS_CHARGE]->(Charge)
+
+- (CostRecord)-[:HAS_VENDOR_ATTRS]->(VendorSpecificAttributes)
+
+- (CostRecord)-[:HAS_COST_INTENT]->(CostIntent)
+- (CostRecord)-[:USES_PRICING_MODEL]->(PricingModel)
+
+- (CostRecord)-[:ALLOCATED_VIA]->(CostAllocation)
+
+## Cardinality Constraints
+
+- Each CostRecord relates to exactly one Resource.
+- Each CostRecord relates to exactly one Charge.
+- Each CostRecord relates to exactly one TimeFrame.
+- A Resource may have many CostRecords.
+- A Service may be used by many Resources.
+- A CostAllocation may apply to many CostRecords.
+
+## Validation & Derivation Rules
+
+- effectiveCost ≥ 0
+- billedCost ≥ 0
+- contractedCost may differ from unitPrice × quantity due to commitments.
+- CostIntent is derived using ChargeCategory and vendor attributes.
+- Commitment purchases are excluded from usage analysis to avoid double counting.
